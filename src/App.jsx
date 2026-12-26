@@ -14,7 +14,7 @@ const aboutMe = {
   points: [
     "Data Scientist - AI Engineer",
     "Full Stack Developer",
-    "prev - ds intern @ ValianceAI",
+    "prev - ML intern @ MmtBioEnzymes",
     "based in new delhi",
     "builds ai solutions for real-world problems",
     "loves ai, machine learning & cats",
@@ -34,10 +34,10 @@ const contactInfo = {
 
 const experiences = [
   {
-    role: "Data Scientist Intern",
-    company: "Valiance Solutions | New Delhi, IN",
-    duration: "Jun 2025 - Aug 2025",
-    description: "At ValianceAI, I helped develop AI-based systems for email threat detection, working on datasets, Python prototypes, and production-ready code. I also contributed to patent research and strengthened my ML and cybersecurity skills through global collaboration.",
+    role: "ML Intern",
+    company: "Mamta BioEnzymes | New Delhi, IN",
+    duration: "Jan 2025 - April 2025",
+    description: "At Mamta BioEnzymes, I contributed to projects aimed at enhancing production efficiency and disease monitoring using machine learning.",
   },
   {
     role: "Web Dev Intern",
@@ -49,6 +49,12 @@ const experiences = [
 
 const projects = [
     {
+        title: "Glance",
+        description: "Glance is a context-aware multimodal AI desktop companion for Windows built with Electron, React, FastAPI, and LangGraph. Highlight any text (Alt+G), circle diagrams or equations (Alt+Shift+G), paste images, drop PDFs, or speak via your mic to get intuition-first, step-by-step explanations grounded in your active window.",
+        tags: ["Electron", "LangGraph", "Python", "LangChain"],
+        repoUrl: "https://github.com/ssshaise/Glance"
+    },
+    {
         title: "ReasearchGpt",
         description: "Built and deployed an AI chatbot using LangChain and Gemini-Pro for fast, accurate document analysis across PDFs, images, and text with FAISS-based retrieval.",
         tags: ["Python", "LangChain", "Streamlit", "FAISS"],
@@ -56,15 +62,9 @@ const projects = [
     },
     {
         title: "Real-Time Causal Inference Engine",
-        description : "Real-Time Causal Inference Engine (RCIE) is a research-grade decision support system designed to answer - What If? questions.",
-        tags : ["Python", "PyTorch", "sklearn", "causalml" , "torch-SEM", "FastAPI"],    
+        description: "Real-Time Causal Inference Engine (RCIE) is a research-grade decision support system designed to answer - What If? questions.",
+        tags: ["Python", "PyTorch", "sklearn", "causalml", "torch-SEM", "FastAPI"],
         repoUrl: "https://github.com/ssshaise/Real-Time-Causal-Inference-Engine"
-    },
-     {
-        title: "PlantGuard",
-        description: "Built a high-accuracy plant disease detection system using EfficientNet and DeepLabV3, achieving 92% classification accuracy with custom-labeled, augmented data and precise leaf segmentation.",
-        tags: ["Python", "OpenCV","Tensorflow", "EfficientNet"],
-        repoUrl: "https://github.com/ssshaise/PlantGuard"
     },
 ];
 
