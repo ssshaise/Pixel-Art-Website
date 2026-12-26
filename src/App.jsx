@@ -1020,77 +1020,6 @@ const PixelLofiToggle = () => {
     );
 };
 
-// First-visit Retro BIOS / RPG Boot Screen
-const PixelBootScreen = () => {
-    const [visible, setVisible] = useState(() => {
-        try {
-            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                return false;
-            }
-            return sessionStorage.getItem('pixel_boot_seen') !== '1';
-        } catch {
-            return false;
-        }
-    });
-    const [fading, setFading] = useState(false);
-
-    useEffect(() => {
-        if (!visible) return;
-        const dismiss = () => {
-            try { sessionStorage.setItem('pixel_boot_seen', '1'); } catch { /* ignore */ }
-            setFading(true);
-            window.setTimeout(() => setVisible(false), 260);
-        };
-        const t = window.setTimeout(dismiss, 1450);
-        const onKey = () => dismiss();
-        window.addEventListener('keydown', onKey, { once: true });
-        return () => {
-            window.clearTimeout(t);
-            window.removeEventListener('keydown', onKey);
-        };
-    }, [visible]);
-
-    if (!visible) return null;
-
-    const handleSkip = () => {
-        try { sessionStorage.setItem('pixel_boot_seen', '1'); } catch { /* ignore */ }
-        setFading(true);
-        window.setTimeout(() => setVisible(false), 220);
-    };
-
-    return (
-        <div
-            onClick={handleSkip}
-            role="status"
-            aria-label="Loading portfolio"
-            className={`fixed inset-0 flex items-center justify-center p-6 cursor-pointer transition-opacity duration-200 ${fading ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
-            style={{ zIndex: 10000, backgroundColor: '#070b14' }}
-        >
-            <div className="w-full max-w-sm border-2 border-slate-700 bg-slate-950 p-6 font-mono text-slate-200 shadow-2xl">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-                    <span className="text-xl tracking-widest text-purple-300">RUCHIR.OS</span>
-                    <span className="text-xs text-slate-500">v2.6</span>
-                </div>
-                <div className="space-y-1.5 text-base text-slate-300 mb-5">
-                    <p className="boot-line" style={{ animationDelay: '0.05s' }}>
-                        <span className="text-emerald-400">&gt;</span> loading neural nets... <span className="text-emerald-400">OK</span>
-                    </p>
-                    <p className="boot-line" style={{ animationDelay: '0.32s' }}>
-                        <span className="text-emerald-400">&gt;</span> waking pixel cat... <span className="text-emerald-400">OK</span>
-                    </p>
-                    <p className="boot-line" style={{ animationDelay: '0.58s' }}>
-                        <span className="text-purple-400">&gt;</span> mounting portfolio... <span className="text-purple-300">READY</span>
-                    </p>
-                </div>
-                <div className="w-full h-4 border border-slate-600 p-[2px] bg-slate-900">
-                    <div className="boot-bar h-full" />
-                </div>
-                <p className="text-xs text-slate-500 mt-3 text-right">tap / press any key to skip</p>
-            </div>
-        </div>
-    );
-};
-
 const PixelClickSparks = ({ theme }) => {
     useEffect(() => {
         const container = document.createElement('div');
@@ -2008,7 +1937,7 @@ export default function App() {
     // Lock home entrance animations after first play so returning from Projects never replays them
     const [homeEntered, setHomeEntered] = useState(false);
     useEffect(() => {
-        const t = window.setTimeout(() => setHomeEntered(true), 1600);
+        const t = window.setTimeout(() => setHomeEntered(true), 700);
         return () => window.clearTimeout(t);
     }, []);
 
@@ -2034,7 +1963,7 @@ export default function App() {
                 {`
                     @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
                     .fade-in {
-                        animation: pixelFadeIn 0.45s steps(6, end) both;
+                        animation: smoothFadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
                     }
 
                     .home-entered .fade-in {
@@ -2043,14 +1972,14 @@ export default function App() {
                         transform: none !important;
                     }
 
-                    @keyframes pixelFadeIn {
+                    @keyframes smoothFadeIn {
                         from {
                             opacity: 0;
-                            transform: translateY(16px);
+                            transform: translate3d(0, 12px, 0);
                         }
                         to {
                             opacity: 1;
-                            transform: translateY(0);
+                            transform: translate3d(0, 0, 0);
                         }
                     }
 
@@ -2326,34 +2255,6 @@ export default function App() {
                     @keyframes pixelEq2 { 0%, 100% { height: 12px; } 50% { height: 4px; } }
                     @keyframes pixelEq3 { 0%, 100% { height: 6px; } 50% { height: 14px; } }
 
-                    /* Boot screen animations */
-                    .boot-line {
-                        opacity: 0;
-                        animation: bootLineIn 0.2s steps(2, end) forwards;
-                    }
-
-                    @keyframes bootLineIn {
-                        from { opacity: 0; }
-                        to { opacity: 1; }
-                    }
-
-                    .boot-bar {
-                        width: 0%;
-                        background: repeating-linear-gradient(
-                            to right,
-                            #c084fc 0px,
-                            #c084fc 14px,
-                            #0f172a 14px,
-                            #0f172a 18px
-                        );
-                        animation: bootFill 1.25s steps(12, end) forwards;
-                    }
-
-                    @keyframes bootFill {
-                        from { width: 0%; }
-                        to { width: 100%; }
-                    }
-
                     .theme-light-text h1,
                     .theme-light-text h2,
                     .theme-light-text h3,
@@ -2396,9 +2297,7 @@ export default function App() {
                         .pixel-heart,
                         .portfolio-card:hover .section-icon,
                         .pixel-toggle:hover,
-                        .eq-playing .pixel-eq-bar,
-                        .boot-line,
-                        .boot-bar {
+                        .eq-playing .pixel-eq-bar {
                             animation: none !important;
                         }
                         .pixel-cat-tail-b,
@@ -2427,7 +2326,6 @@ export default function App() {
                     transform: 'translate3d(0, 0, 0)',
                 }}
             />
-            <PixelBootScreen />
             <PixelScrollBar theme={theme} />
             <PixelWorldCanvas theme={theme} />
             <PixelRoamingCat theme={theme} />
@@ -2454,24 +2352,24 @@ export default function App() {
 
                     {/* Left Column */}
                     <div className="lg:col-span-4 flex flex-col gap-6">
-                        <AboutCard className="fade-in" style={{ animationDelay: '0.2s' }} />
-                        <ContactCard className="fade-in" style={{ animationDelay: '0.3s' }} />
-                        <EducationCard className="fade-in" style={{ animationDelay: '0.4s' }} />
-                        <LatestPostsCard className="fade-in" style={{ animationDelay: '0.5s' }} />
+                        <AboutCard className="fade-in" style={{ animationDelay: '0.04s' }} />
+                        <ContactCard className="fade-in" style={{ animationDelay: '0.08s' }} />
+                        <EducationCard className="fade-in" style={{ animationDelay: '0.12s' }} />
+                        <LatestPostsCard className="fade-in" style={{ animationDelay: '0.16s' }} />
                     </div>
 
                     {/* Right Column */}
                     <div className="lg:col-span-8 flex flex-col gap-6">
-                        <Header className="fade-in" style={{ animationDelay: '0.1s' }} />
-                        <GithubActivity className="fade-in" style={{ animationDelay: '0.6s' }} />
+                        <Header className="fade-in" style={{ animationDelay: '0s' }} />
+                        <GithubActivity className="fade-in" style={{ animationDelay: '0.1s' }} />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:items-start">
                             <div className="flex flex-col gap-6">
-                                <ProjectCard className="fade-in" style={{ animationDelay: '0.7s' }} onOpenStories={openProjectStories} />
-                                <ExperienceCard className="fade-in" style={{ animationDelay: '0.9s' }} />
+                                <ProjectCard className="fade-in" style={{ animationDelay: '0.16s' }} onOpenStories={openProjectStories} />
+                                <ExperienceCard className="fade-in" style={{ animationDelay: '0.24s' }} />
                             </div>
                             <div className="flex flex-col gap-6">
-                                <SkillsCard className="fade-in" style={{ animationDelay: '0.8s' }} />
-                                <AchievementsCard className="fade-in" style={{ animationDelay: '1.0s' }} />
+                                <SkillsCard className="fade-in" style={{ animationDelay: '0.2s' }} />
+                                <AchievementsCard className="fade-in" style={{ animationDelay: '0.28s' }} />
                             </div>
                         </div>
                     </div>
