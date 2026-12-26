@@ -6,7 +6,7 @@ const ThemeContext = createContext('dark');
 // --- Mock Data ---
 const personalInfo = {
     name: "Ruchir Srivastava",
-    title: "Data Scientist / Full Stack Developer",
+    title: "Data Scientist / AI/ML Engineer",
     location: "New Delhi, IN",
 };
 
@@ -14,9 +14,8 @@ const aboutMe = {
     icon: <User />,
     title: "About Me",
     points: [
-        "Data Scientist - AI Engineer",
+        "Data Scientist - AI/ML Engineer",
         "Full Stack Developer",
-        "prev - ML intern @ MmtBioEnzymes",
         "based in new delhi",
         "builds ai solutions for real-world problems",
         "loves ai, machine learning & cats",
@@ -36,13 +35,13 @@ const contactInfo = {
 
 const experiences = [
     {
-        role: "ML Intern",
-        company: "Mamta BioEnzymes | New Delhi, IN",
-        duration: "Jan 2025 - April 2025",
-        description: "At Mamta BioEnzymes, I contributed to projects aimed at enhancing production efficiency and disease monitoring using machine learning.",
+        role: "Machine Learning Intern",
+        company: " SYNK | Remote, IN",
+        duration: "Sept 2025 - Dec 2025",
+        description: "At SYNK, I worked as a Machine Learning Intern, focusing on designing, developing, and optimizing end-to-end machine learning pipelines. I developed an end-to-end machine learning solution for predictive analytics, focusing on building a model that could learn patterns from historical data and generate accurate predictions. Experimented with multiple ML algorithms, including Random Forest, XGoost and LightGBM. Also compared their performance using cross-validation, precision, recall, F1-score, and ROC-AUC.",
     },
     {
-        role: "Web Dev Intern",
+        role: "Web Developement Intern",
         company: "Neuramonks | New Delhi, IN",
         duration: "Jan 2024 - March 2024",
         description: "Worked with the dev team to build user-friendly web apps using ReactJS. Wrote clean code, handled integration and debugging, and contributed to code reviews. Enhanced skills in React, JavaScript, HTML/CSS, and RESTful APIs.",
@@ -1126,144 +1125,227 @@ const PixelCursorTrail = ({ enabled, theme }) => {
     return null;
 };
 
-// Procedural Web Audio Lo-fi Chill Synth + Pixel Equalizer
-const LOFI_CHORDS = [
-    [174.61, 220.00, 261.63, 329.63], // Fmaj7
-    [164.81, 196.00, 246.94, 293.66], // Em7
-    [146.83, 174.61, 220.00, 261.63], // Dm7
-    [130.81, 164.81, 196.00, 246.94], // Cmaj7
-];
-const LOFI_MELODY = [523.25, 493.88, 440.00, 392.00, 349.23, 329.63, 440.00, 523.25];
+// Background Music Toggle + Pixel Equalizer
+const BG_MUSIC_SRC = "/bg-music.m4a";
+const BG_MUSIC_VOLUME = 0.32;
 
 const PixelLofiToggle = () => {
     const [playing, setPlaying] = useState(false);
+    // 'below' (initial under ON) -> 'side' (full next to ON on 1st scroll) -> 'note' (locked compact ♪ button)
+    const [badgeState, setBadgeState] = useState('below');
+    const [noteHovered, setNoteHovered] = useState(false);
     const audioRef = useRef(null);
+    const fadeTimerRef = useRef(null);
+    const dockTimerRef = useRef(null);
+    const playingRef = useRef(false);
+    const scrollStateRef = useRef({ count: 0, lastGestureTime: 0, lastY: window.scrollY, locked: false });
+    playingRef.current = playing;
 
-    const stopAudio = () => {
-        const ref = audioRef.current;
-        if (!ref) return;
-        window.clearInterval(ref.timer);
-        try {
-            ref.master.gain.cancelScheduledValues(ref.ctx.currentTime);
-            ref.master.gain.setTargetAtTime(0, ref.ctx.currentTime, 0.06);
-            window.setTimeout(() => {
-                try { ref.ctx.close(); } catch { /* ignore */ }
-            }, 220);
-        } catch {
-            try { ref.ctx.close(); } catch { /* ignore */ }
+    const clearDockTimer = () => {
+        if (dockTimerRef.current) {
+            window.clearTimeout(dockTimerRef.current);
+            dockTimerRef.current = null;
         }
-        audioRef.current = null;
     };
 
-    const startAudio = () => {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return false;
-        const ctx = new AudioCtx();
-        const master = ctx.createGain();
-        master.gain.setValueAtTime(0, ctx.currentTime);
-        master.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.35);
+    const lockToNote = () => {
+        clearDockTimer();
+        scrollStateRef.current.locked = true;
+        setBadgeState('note');
+    };
 
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 680;
-        filter.Q.value = 0.8;
-        filter.connect(master);
-        master.connect(ctx.destination);
-
-        // Soft vinyl/rain bed
-        const bufferSize = ctx.sampleRate * 2;
-        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * (Math.random() > 0.997 ? 0.55 : 0.08);
-        }
-        const noise = ctx.createBufferSource();
-        noise.buffer = noiseBuffer;
-        noise.loop = true;
-        const noiseGain = ctx.createGain();
-        noiseGain.gain.value = 0.06;
-        noise.connect(noiseGain);
-        noiseGain.connect(filter);
-        noise.start();
-
-        let step = 0;
-        const playBeat = () => {
-            const now = ctx.currentTime;
-            // Warm chord pad every 4 steps
-            if (step % 4 === 0) {
-                const chord = LOFI_CHORDS[(step / 4) % LOFI_CHORDS.length];
-                chord.forEach((freq, idx) => {
-                    const osc = ctx.createOscillator();
-                    const g = ctx.createGain();
-                    osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
-                    osc.frequency.setValueAtTime(freq, now);
-                    osc.detune.setValueAtTime((idx - 1.5) * 4, now);
-                    g.gain.setValueAtTime(0.0001, now);
-                    g.gain.linearRampToValueAtTime(0.09, now + 0.18);
-                    g.gain.exponentialRampToValueAtTime(0.0008, now + 3.1);
-                    osc.connect(g);
-                    g.connect(filter);
-                    osc.start(now);
-                    osc.stop(now + 3.2);
-                });
+    const scheduleIdleCollapse = () => {
+        clearDockTimer();
+        dockTimerRef.current = window.setTimeout(() => {
+            if (playingRef.current && !scrollStateRef.current.locked) {
+                lockToNote();
             }
-            // Delicate music-box note on selected beats
-            if (step % 2 === 1 || step % 4 === 0) {
-                const noteFreq = LOFI_MELODY[(step * 3 + Math.floor(step / 4)) % LOFI_MELODY.length];
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(noteFreq, now);
-                g.gain.setValueAtTime(0.0001, now);
-                g.gain.linearRampToValueAtTime(0.055, now + 0.03);
-                g.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
-                osc.connect(g);
-                g.connect(filter);
-                osc.start(now);
-                osc.stop(now + 0.95);
-            }
-            step++;
-        };
-
-        playBeat();
-        const timer = window.setInterval(playBeat, 760);
-        audioRef.current = { ctx, master, timer };
-        return true;
+        }, 2000);
     };
 
     useEffect(() => {
-        return () => stopAudio();
+        const onScroll = () => {
+            if (!playingRef.current) return;
+            const st = scrollStateRef.current;
+            // Once collapsed into the compact note icon, scrolling does nothing
+            if (st.locked) return;
+
+            const y = window.scrollY;
+            const now = performance.now();
+            if (Math.abs(y - st.lastY) > 6 && now - st.lastGestureTime > 450) {
+                clearDockTimer();
+                st.count += 1;
+                st.lastGestureTime = now;
+                if (st.count === 1) {
+                    setBadgeState('side');
+                } else if (st.count >= 2) {
+                    lockToNote();
+                }
+            }
+            st.lastY = y;
+        };
+
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+            clearDockTimer();
+            window.removeEventListener('scroll', onScroll);
+        };
+    }, []);
+
+    const clearFade = () => {
+        if (fadeTimerRef.current) {
+            window.clearInterval(fadeTimerRef.current);
+            fadeTimerRef.current = null;
+        }
+    };
+
+    const getAudio = () => {
+        if (!audioRef.current) {
+            const audio = new Audio(BG_MUSIC_SRC);
+            audio.loop = true;
+            audio.preload = 'none';
+            audio.volume = 0;
+            audioRef.current = audio;
+        }
+        return audioRef.current;
+    };
+
+    const fadeVolume = (audio, target, durationMs, onDone) => {
+        clearFade();
+        const startVol = audio.volume;
+        const startTime = performance.now();
+        fadeTimerRef.current = window.setInterval(() => {
+            const p = Math.min(1, (performance.now() - startTime) / durationMs);
+            audio.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * p));
+            if (p >= 1) {
+                clearFade();
+                if (onDone) onDone();
+            }
+        }, 25);
+    };
+
+    const stopAudio = (immediate = false) => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        if (immediate) {
+            clearFade();
+            audio.pause();
+            audio.volume = 0;
+            return;
+        }
+        fadeVolume(audio, 0, 250, () => {
+            audio.pause();
+        });
+    };
+
+    useEffect(() => {
+        return () => {
+            clearDockTimer();
+            stopAudio(true);
+            audioRef.current = null;
+        };
     }, []);
 
     const toggle = () => {
         if (playing) {
+            clearDockTimer();
+            setNoteHovered(false);
             stopAudio();
             setPlaying(false);
         } else {
-            const ok = startAudio();
-            if (ok) setPlaying(true);
+            const audio = getAudio();
+            audio.play()
+                .then(() => {
+                    scrollStateRef.current = { count: 0, lastGestureTime: 0, lastY: window.scrollY, locked: false };
+                    setNoteHovered(false);
+                    setBadgeState('below');
+                    setPlaying(true);
+                    fadeVolume(audio, BG_MUSIC_VOLUME, 450);
+                    scheduleIdleCollapse();
+                })
+                .catch(() => {
+                    setPlaying(false);
+                });
         }
     };
 
+    const isNote = badgeState === 'note';
+    const isSide = badgeState === 'side' || isNote;
+    const isExpanded = !isNote || noteHovered;
+
     return (
-        <button
-            type="button"
-            onClick={toggle}
-            className={`pixel-hud-btn inline-flex items-center gap-2 px-3 py-2 rounded-full border text-xs md:text-sm tracking-wider transition-colors ${playing
-                ? 'bg-purple-950/85 border-purple-400/70 text-purple-200'
-                : 'bg-slate-800/80 border-slate-700/50 text-slate-300 hover:border-purple-500/80 hover:text-slate-100'
-                }`}
-            aria-label={playing ? 'Mute lo-fi music' : 'Play lo-fi music'}
-            title={playing ? 'Mute lo-fi synth' : 'Play chill lo-fi synth'}
-        >
-            <span className={`inline-flex items-end gap-[2px] h-3.5 ${playing ? 'eq-playing' : ''}`} aria-hidden="true">
-                <span className="pixel-eq-bar eq-1" />
-                <span className="pixel-eq-bar eq-2" />
-                <span className="pixel-eq-bar eq-3" />
-                <span className="pixel-eq-bar eq-4" />
-            </span>
-            <span>{playing ? 'ON' : 'LO-FI'}</span>
-        </button>
+        <div className="relative inline-flex items-center">
+            {playing && (
+                <div
+                    className={`absolute ${isSide
+                        ? 'right-full top-1/2 -translate-y-1/2 mr-2.5'
+                        : 'top-full right-0 mt-2.5'
+                        } ${isNote ? 'pointer-events-auto' : 'pointer-events-none'}`}
+                >
+                    <button
+                        type="button"
+                        key={isSide ? 'side' : 'below'}
+                        onMouseEnter={() => isNote && setNoteHovered(true)}
+                        onMouseLeave={() => setNoteHovered(false)}
+                        onFocus={() => isNote && setNoteHovered(true)}
+                        onBlur={() => setNoteHovered(false)}
+                        onClick={isNote ? toggle : undefined}
+                        tabIndex={isNote ? 0 : -1}
+                        aria-label="Playing Merry-Go-Round of Life"
+                        className={`cat-bubble-pop inline-flex items-center whitespace-nowrap leading-none overflow-hidden transition-[max-width,padding,gap] duration-300 ease-out ${isNote ? 'cursor-pointer' : 'pointer-events-none'} ${isExpanded
+                            ? 'px-2.5 py-1 gap-2 max-w-[260px] text-sm md:text-base'
+                            : 'px-2 py-1.5 gap-0 max-w-[30px]'
+                            }`}
+                        style={{
+                            backgroundColor: '#0f172a',
+                            color: '#f5d0fe',
+                            fontFamily: "'VT323', monospace",
+                            border: '2px solid #e9d5ff',
+                            boxShadow: '0 0 0 2px #020617, inset 0 -2px 0 #3b0764, 3px 3px 0 rgba(2, 6, 23, 0.7)',
+                            imageRendering: 'pixelated',
+                        }}
+                    >
+                        <svg
+                            width="10"
+                            height="12"
+                            viewBox="0 0 5 6"
+                            shapeRendering="crispEdges"
+                            aria-hidden="true"
+                            className="pixel-note-bob shrink-0"
+                            style={{ imageRendering: 'pixelated' }}
+                        >
+                            <rect x="2" y="0" width="1" height="5" fill="#fde047" />
+                            <rect x="3" y="0" width="2" height="1" fill="#fde047" />
+                            <rect x="4" y="1" width="1" height="1" fill="#fde047" />
+                            <rect x="0" y="4" width="2" height="2" fill="#fde047" />
+                            <rect x="1" y="3" width="1" height="1" fill="#fde047" />
+                        </svg>
+                        <span
+                            className={`transition-opacity duration-200 ${isExpanded ? 'opacity-100' : 'opacity-0'}`}
+                        >
+                            Playing Merry-Go-Round of Life
+                        </span>
+                    </button>
+                </div>
+            )}
+            <button
+                type="button"
+                onClick={toggle}
+                className={`pixel-hud-btn inline-flex items-center gap-2 px-3 py-2 rounded-full border text-xs md:text-sm tracking-wider transition-colors ${playing
+                    ? 'bg-purple-950/85 border-purple-400/70 text-purple-200'
+                    : 'bg-slate-800/80 border-slate-700/50 text-slate-300 hover:border-purple-500/80 hover:text-slate-100'
+                    }`}
+                aria-label={playing ? 'Mute Merry-Go-Round of Life' : 'Play Merry-Go-Round of Life'}
+            >
+                <span className={`inline-flex items-end gap-[2px] h-3.5 ${playing ? 'eq-playing' : ''}`} aria-hidden="true">
+                    <span className="pixel-eq-bar eq-1" />
+                    <span className="pixel-eq-bar eq-2" />
+                    <span className="pixel-eq-bar eq-3" />
+                    <span className="pixel-eq-bar eq-4" />
+                </span>
+                <span>{playing ? 'ON' : 'MUSIC'}</span>
+            </button>
+        </div>
     );
 };
 
@@ -2236,6 +2318,25 @@ export default function App() {
             <style>
                 {`
                     @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+                    /* Custom cursor text-selection highlight (theme-matched) */
+                    ::selection {
+                        background-color: rgba(129, 140, 248, 0.45);
+                        color: #f8fafc;
+                    }
+                    ::-moz-selection {
+                        background-color: rgba(129, 140, 248, 0.45);
+                        color: #f8fafc;
+                    }
+                    body.theme-light-text ::selection {
+                        background-color: rgba(217, 70, 239, 0.42);
+                        color: #fdf4ff;
+                    }
+                    body.theme-light-text ::-moz-selection {
+                        background-color: rgba(217, 70, 239, 0.42);
+                        color: #fdf4ff;
+                    }
+
                     .fade-in {
                         animation: smoothFadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
                     }
@@ -2432,6 +2533,10 @@ export default function App() {
 
                     .cat-bubble-pop {
                         animation: catBubblePop 0.18s steps(3, end) both;
+                    }
+
+                    .pixel-note-bob {
+                        animation: pixelCatBob 1.1s steps(2, end) infinite;
                     }
 
                     @keyframes catBubblePop {
