@@ -63,8 +63,8 @@ const projects = [
             outcome: "Instead of generic answers, Glance stays grounded in your active window and delivers intuition-first, step-by-step explanations right where you are working."
         },
         showcase: {
-            image: "",
-            caption: "Demo in Progress",
+            image: "/glance.gif",
+            caption: "Highlight text (Alt+G) or circle a region (Alt+Shift+G) for instant, context-aware explanations.",
             demoUrl: ""
         }
     },
@@ -1639,8 +1639,9 @@ const ProjectsStoryPage = ({ activeIndex, onSelectIndex, onBack }) => {
                                     <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/60">
                                         <img
                                             src={project.showcase.image}
-                                            alt={`${project.title} showcase`}
-                                            className="w-full aspect-video object-cover"
+                                            alt={`${project.title} demo showcase`}
+                                            className="w-full aspect-video object-contain bg-slate-950"
+                                            decoding="async"
                                         />
                                     </div>
                                 ) : (
