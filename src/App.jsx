@@ -428,11 +428,74 @@ const PixelWorldCanvas = ({ theme }) => {
     );
 };
 
+const CAT_QUIPS = [
+    "meow. deploy on friday?",
+    "0 bugs found (i didn't look)",
+    "sleeping on the warm gpu",
+    "attention is all you need",
+    "overfitting to cardboard boxes",
+    "purr-fect hyperparameters",
+    "needs more treats (and ram)",
+    "gradient descent -> nap",
+    "neural nets dream of tuna",
+    "meow_v2_final_FINAL.pt",
+    "pet me for +10 luck",
+    "still waiting on npm install",
+    "building cool stuff @ 2am",
+    "chai > cold brew",
+    "git push --force... jk",
+    "feeding on caffeine & tensors",
+    "hello world! (and fish)",
+    "ctrl+z won't fix that",
+    "have you tried turning it off?",
+    "psst... click Glance too",
+];
+
 // Roaming 16-bit Pixel Black Cat Companion along the bottom edge
 const PixelRoamingCat = ({ theme }) => {
     const canvasRef = useRef(null);
+    const bubbleRef = useRef(null);
+    const tailRef = useRef(null);
+    const triggerHopRef = useRef(null);
+    const positionBubbleRef = useRef(null);
     const themeRef = useRef(theme);
     themeRef.current = theme;
+
+    const [quip, setQuip] = useState("click me!");
+    const [visible, setVisible] = useState(true);
+    const [popKey, setPopKey] = useState(0);
+    const lastQuipIdxRef = useRef(-1);
+    const hideTimerRef = useRef(null);
+
+    const scheduleHide = (ms) => {
+        if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = window.setTimeout(() => {
+            setVisible(false);
+        }, ms);
+    };
+
+    useEffect(() => {
+        scheduleHide(3200);
+        return () => {
+            if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+        };
+    }, []);
+
+    const cycleQuip = (e) => {
+        if (e) e.stopPropagation();
+        let idx = Math.floor(Math.random() * CAT_QUIPS.length);
+        if (idx === lastQuipIdxRef.current) {
+            idx = (idx + 1) % CAT_QUIPS.length;
+        }
+        lastQuipIdxRef.current = idx;
+        setQuip(CAT_QUIPS[idx]);
+        setVisible(true);
+        setPopKey((k) => k + 1);
+        scheduleHide(4000);
+        if (triggerHopRef.current) triggerHopRef.current();
+    };
+    const cycleQuipRef = useRef(cycleQuip);
+    cycleQuipRef.current = cycleQuip;
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -468,6 +531,44 @@ const PixelRoamingCat = ({ theme }) => {
             zs: [],
         };
 
+        const doHop = () => {
+            state.mode = 'hop';
+            state.hopVy = -3.4;
+            state.hopY = 0;
+            state.timer = 24;
+            for (let i = 0; i < 3; i++) {
+                state.hearts.push({
+                    x: state.x + (i - 1) * 5,
+                    y: BAR_H - 14 - i * 2,
+                    vx: (i - 1) * 0.35,
+                    vy: -0.75 - i * 0.15,
+                    life: 0,
+                });
+            }
+        };
+        triggerHopRef.current = doHop;
+
+        const positionBubble = (tick) => {
+            const el = bubbleRef.current;
+            if (!el) return;
+            const vw = window.innerWidth;
+            const bw = el.offsetWidth || 100;
+            const catScreenX = (state.x + (state.dir > 0 ? 3 : -3)) * SCALE;
+            const margin = 14;
+            const left = Math.max(margin, Math.min(vw - bw - margin, Math.round(catScreenX - bw / 2)));
+            const idleBob = Math.floor(tick / 6) % 2 === 0 ? 0 : -2;
+            const catTopOffset = Math.round(state.hopY * SCALE) + (state.mode === 'sleep' ? 14 : 0);
+            const bottomPx = 68 - catTopOffset - idleBob;
+            el.style.transform = `translate3d(${left}px, 0, 0)`;
+            el.style.bottom = `${bottomPx}px`;
+
+            if (tailRef.current) {
+                const tailLeft = Math.max(12, Math.min(bw - 24, Math.round(catScreenX - left - 7)));
+                tailRef.current.style.left = `${tailLeft}px`;
+            }
+        };
+        positionBubbleRef.current = () => positionBubble(0);
+
         const handleMouseMove = (e) => {
             state.pointerX = e.clientX / SCALE;
             state.pointerNear = e.clientY > window.innerHeight - 150;
@@ -476,22 +577,11 @@ const PixelRoamingCat = ({ theme }) => {
             state.pointerNear = false;
         };
         const handleClick = (e) => {
+            if (bubbleRef.current && bubbleRef.current.contains(e.target)) return;
             const cx = e.clientX / SCALE;
             const cy = (e.clientY - (window.innerHeight - BAR_H * SCALE)) / SCALE;
             if (cy >= 0 && cy <= BAR_H && cx >= state.x - 10 && cx <= state.x + 14) {
-                state.mode = 'hop';
-                state.hopVy = -3.4;
-                state.hopY = 0;
-                state.timer = 24;
-                for (let i = 0; i < 3; i++) {
-                    state.hearts.push({
-                        x: state.x + (i - 1) * 5,
-                        y: BAR_H - 14 - i * 2,
-                        vx: (i - 1) * 0.35,
-                        vy: -0.75 - i * 0.15,
-                        life: 0,
-                    });
-                }
+                cycleQuipRef.current();
             }
         };
 
@@ -684,6 +774,8 @@ const PixelRoamingCat = ({ theme }) => {
                 if (h.life >= 18) state.hearts.splice(i, 1);
             }
             ctx.globalAlpha = 1;
+
+            positionBubble(tick);
         };
 
         const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -703,26 +795,141 @@ const PixelRoamingCat = ({ theme }) => {
             rafId = requestAnimationFrame(loop);
         }
 
-        window.addEventListener('resize', resize);
+        const handleResize = () => {
+            resize();
+            positionBubble(tick);
+        };
+        window.addEventListener('resize', handleResize);
         window.addEventListener('mousemove', handleMouseMove, { passive: true });
         document.addEventListener('mouseleave', handleMouseLeave);
         window.addEventListener('click', handleClick);
         return () => {
+            triggerHopRef.current = null;
+            positionBubbleRef.current = null;
             if (rafId) cancelAnimationFrame(rafId);
-            window.removeEventListener('resize', resize);
+            window.removeEventListener('resize', handleResize);
             window.removeEventListener('mousemove', handleMouseMove);
             document.removeEventListener('mouseleave', handleMouseLeave);
             window.removeEventListener('click', handleClick);
         };
     }, []);
 
+    useEffect(() => {
+        if (positionBubbleRef.current) positionBubbleRef.current();
+    }, [quip]);
+
+    const isDark = theme === 'dark';
+    const cloudFill = isDark ? '#f1f5f9' : '#fdf4ff';
+    const cloudShade = isDark ? '#cbd5e1' : '#f0abfc';
+    const cloudOutline = isDark ? '#0f172a' : '#3b0764';
+    const cloudText = isDark ? '#0f172a' : '#2e1065';
+
     return (
-        <canvas
-            ref={canvasRef}
-            aria-hidden="true"
-            className="fixed bottom-0 left-0 right-0 w-full pointer-events-none"
-            style={{ height: '78px', zIndex: 30, imageRendering: 'pixelated', contain: 'strict' }}
-        />
+        <>
+            <button
+                ref={bubbleRef}
+                type="button"
+                onClick={cycleQuip}
+                aria-label="Click for a random cat thought"
+                aria-hidden={!visible}
+                tabIndex={visible ? 0 : -1}
+                className={`cat-pixel-cloud fixed left-0 cursor-pointer select-none whitespace-nowrap px-3 py-1 text-sm md:text-base leading-none ${visible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                style={{
+                    bottom: '68px',
+                    zIndex: 31,
+                    backgroundColor: cloudFill,
+                    color: cloudText,
+                    fontFamily: "'VT323', monospace",
+                    // Stepped 16-bit cloud body using pixel box-shadows + recessed corners
+                    boxShadow: `
+                        0 -2px 0 0 ${cloudOutline},
+                        0 2px 0 0 ${cloudOutline},
+                        -2px 0 0 0 ${cloudOutline},
+                        2px 0 0 0 ${cloudOutline},
+                        -4px 2px 0 -2px ${cloudFill},
+                        4px 2px 0 -2px ${cloudFill},
+                        inset 0 -2px 0 0 ${cloudShade},
+                        0 4px 0 -2px ${cloudOutline}
+                    `,
+                    imageRendering: 'pixelated',
+                    willChange: 'transform, opacity',
+                }}
+            >
+                {/* Pixelated cloud side puffs */}
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute"
+                    style={{
+                        left: '-4px',
+                        top: '50%',
+                        width: '6px',
+                        height: 'calc(100% - 8px)',
+                        minHeight: '8px',
+                        transform: 'translateY(-50%)',
+                        backgroundColor: cloudFill,
+                        boxShadow: `-2px 0 0 0 ${cloudOutline}, -2px -2px 0 -2px ${cloudOutline}, 0 -2px 0 0 ${cloudOutline}, 0 2px 0 0 ${cloudOutline}`,
+                    }}
+                />
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute"
+                    style={{
+                        right: '-4px',
+                        top: '50%',
+                        width: '6px',
+                        height: 'calc(100% - 8px)',
+                        minHeight: '8px',
+                        transform: 'translateY(-50%)',
+                        backgroundColor: cloudFill,
+                        boxShadow: `2px 0 0 0 ${cloudOutline}, 0 -2px 0 0 ${cloudOutline}, 0 2px 0 0 ${cloudOutline}`,
+                    }}
+                />
+                {/* Tiny top pixel puff scallop */}
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2"
+                    style={{
+                        top: '-4px',
+                        width: '18px',
+                        height: '6px',
+                        transform: 'translateX(-50%)',
+                        backgroundColor: cloudFill,
+                        boxShadow: `0 -2px 0 0 ${cloudOutline}, -2px 0 0 0 ${cloudOutline}, 2px 0 0 0 ${cloudOutline}`,
+                    }}
+                />
+                <span key={popKey} className="cat-bubble-pop relative z-10 inline-block">
+                    {quip}
+                </span>
+                {/* Trailing pixelated thought-cloud dots pointing down at the cat */}
+                <svg
+                    ref={tailRef}
+                    width="14"
+                    height="14"
+                    viewBox="0 0 7 7"
+                    shapeRendering="crispEdges"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute"
+                    style={{ bottom: '-15px', left: '50%', imageRendering: 'pixelated' }}
+                >
+                    {/* Upper puff dot */}
+                    <rect x="2" y="0" width="3" height="1" fill={cloudOutline} />
+                    <rect x="1" y="1" width="1" height="2" fill={cloudOutline} />
+                    <rect x="5" y="1" width="1" height="2" fill={cloudOutline} />
+                    <rect x="2" y="1" width="3" height="2" fill={cloudFill} />
+                    <rect x="2" y="2" width="3" height="1" fill={cloudShade} />
+                    <rect x="2" y="3" width="3" height="1" fill={cloudOutline} />
+                    {/* Lower tiny dot */}
+                    <rect x="1" y="5" width="2" height="2" fill={cloudOutline} />
+                    <rect x="1" y="5" width="1" height="1" fill={cloudFill} />
+                </svg>
+            </button>
+            <canvas
+                ref={canvasRef}
+                aria-hidden="true"
+                className="fixed bottom-0 left-0 right-0 w-full pointer-events-none"
+                style={{ height: '78px', zIndex: 30, imageRendering: 'pixelated', contain: 'strict' }}
+            />
+        </>
     );
 };
 
@@ -755,25 +962,63 @@ const PixelThemeWipe = ({ wipeId, color, mode = 'diagonal', onMidpoint }) => {
         let swapped = false;
         let rafId = null;
         const start = performance.now();
-        const DURATION = mode === 'center-out' ? 280 : 460;
+        const DURATION = mode === 'center-out' || mode === 'edges-in' ? 380 : 460;
+        const FADE_MS = 100;
+        const COVER_MS = 280;
         const cx = (COLS - 1) / 2;
         const cy = (ROWS - 1) / 2;
         const maxDist = cx + cy;
+        canvas.style.opacity = mode === 'center-out' ? '0' : '1';
 
         const animate = (now) => {
-            const p = Math.min(1, (now - start) / DURATION);
+            const elapsed = now - start;
+            const p = Math.min(1, elapsed / DURATION);
             ctx.clearRect(0, 0, COLS, ROWS);
             ctx.fillStyle = color;
 
             if (mode === 'center-out') {
-                // Fast pixel-block diamond uncover from center outward revealing the home page
-                for (let y = 0; y < ROWS; y++) {
-                    for (let x = 0; x < COLS; x++) {
-                        const dist = (Math.abs(x - cx) + Math.abs(y - cy)) / maxDist;
-                        if (p < dist * 0.92 + 0.05) {
-                            ctx.fillRect(x, y, 1, 1);
+                // Fade in solid curtain (100ms), swap view, then diamond uncover center->edges (280ms)
+                if (elapsed < FADE_MS) {
+                    const fadeT = Math.min(1, elapsed / FADE_MS);
+                    ctx.fillRect(0, 0, COLS, ROWS);
+                    canvas.style.opacity = String(fadeT);
+                } else {
+                    if (!swapped) {
+                        swapped = true;
+                        if (midpointRef.current) midpointRef.current();
+                    }
+                    const t = Math.min(1, (elapsed - FADE_MS) / (DURATION - FADE_MS));
+                    canvas.style.opacity = '1';
+                    for (let y = 0; y < ROWS; y++) {
+                        for (let x = 0; x < COLS; x++) {
+                            const dist = (Math.abs(x - cx) + Math.abs(y - cy)) / maxDist;
+                            if (t < dist * 0.92 + 0.05) {
+                                ctx.fillRect(x, y, 1, 1);
+                            }
                         }
                     }
+                }
+            } else if (mode === 'edges-in') {
+                // Diamond closes from outer edges toward center (280ms), swaps view, then fades out (100ms)
+                if (elapsed < COVER_MS) {
+                    const t = 1 - elapsed / COVER_MS;
+                    canvas.style.opacity = '1';
+                    for (let y = 0; y < ROWS; y++) {
+                        for (let x = 0; x < COLS; x++) {
+                            const dist = (Math.abs(x - cx) + Math.abs(y - cy)) / maxDist;
+                            if (t < dist * 0.92 + 0.05) {
+                                ctx.fillRect(x, y, 1, 1);
+                            }
+                        }
+                    }
+                } else {
+                    if (!swapped) {
+                        swapped = true;
+                        if (midpointRef.current) midpointRef.current();
+                    }
+                    const fadeT = Math.min(1, (elapsed - COVER_MS) / (DURATION - COVER_MS));
+                    ctx.fillRect(0, 0, COLS, ROWS);
+                    canvas.style.opacity = String(1 - fadeT);
                 }
             } else if (p < 0.5) {
                 const t = p * 2; // 0 -> 1 cover diagonally from top-right
@@ -805,6 +1050,7 @@ const PixelThemeWipe = ({ wipeId, color, mode = 'diagonal', onMidpoint }) => {
                 rafId = requestAnimationFrame(animate);
             } else {
                 ctx.clearRect(0, 0, COLS, ROWS);
+                canvas.style.opacity = '1';
                 canvas.style.display = 'none';
             }
         };
@@ -812,6 +1058,7 @@ const PixelThemeWipe = ({ wipeId, color, mode = 'diagonal', onMidpoint }) => {
         rafId = requestAnimationFrame(animate);
         return () => {
             if (rafId) cancelAnimationFrame(rafId);
+            canvas.style.opacity = '1';
             canvas.style.display = 'none';
         };
     }, [wipeId, color, mode]);
@@ -1464,7 +1711,7 @@ const ProjectCard = ({ className = '', style = {}, onOpenStories }) => {
                 }}
                 aria-label="Open project stories"
             >
-                <span className="text-base md:text-lg font-bold tracking-wide whitespace-nowrap pb-1 transition-opacity">
+                <span className="text-base md:text-2xl font-bold tracking-wide whitespace-nowrap pb-1 transition-opacity">
                     click card for the full story
                 </span>
                 <svg
@@ -1846,6 +2093,7 @@ export default function App() {
 
     const isWipingRef = useRef(false);
     const returnTimerRef = useRef(null);
+    const pendingProjectIndexRef = useRef(0);
 
     const handleToggleTheme = () => {
         if (isWipingRef.current) return;
@@ -1864,11 +2112,8 @@ export default function App() {
         setWipe((prev) => ({
             id: prev.id + 1,
             color: theme === 'dark' ? '#581c87' : '#7e22ce',
-            mode: 'center-out',
+            mode: 'edges-in',
         }));
-        setReturnAnim(true);
-        if (returnTimerRef.current) window.clearTimeout(returnTimerRef.current);
-        returnTimerRef.current = window.setTimeout(() => setReturnAnim(false), 300);
     };
     const [activeProjectStory, setActiveProjectStory] = useState(() => {
         const hash = window.location.hash;
@@ -1910,11 +2155,8 @@ export default function App() {
         };
     }, []);
 
-    const openProjectStories = (index = 0) => {
+    const commitOpenProjectStories = (index = 0) => {
         const safeIndex = index >= 0 && index < projects.length ? index : 0;
-        if (activeProjectStory === null) {
-            homeScrollRef.current = window.scrollY;
-        }
         setHomeEntered(true);
         setActiveProjectStory(safeIndex);
         const nextHash = `#projects/${projects[safeIndex].slug}`;
@@ -1924,7 +2166,27 @@ export default function App() {
         window.scrollTo(0, 0);
     };
 
-    const closeProjectStories = () => {
+    const openProjectStories = (index = 0) => {
+        const safeIndex = index >= 0 && index < projects.length ? index : 0;
+        if (activeProjectStory !== null) {
+            commitOpenProjectStories(safeIndex);
+            return;
+        }
+        if (isWipingRef.current) return;
+        isWipingRef.current = true;
+        homeScrollRef.current = window.scrollY;
+        pendingProjectIndexRef.current = safeIndex;
+        setWipe((prev) => ({
+            id: prev.id + 1,
+            color: theme === 'dark' ? '#581c87' : '#7e22ce',
+            mode: 'center-out',
+        }));
+        window.setTimeout(() => {
+            isWipingRef.current = false;
+        }, 420);
+    };
+
+    const commitCloseProjectStories = () => {
         setHomeEntered(true);
         setActiveProjectStory(null);
         if (window.location.hash) {
@@ -1932,7 +2194,18 @@ export default function App() {
         }
         const savedY = homeScrollRef.current;
         requestAnimationFrame(() => window.scrollTo(0, savedY));
+        setReturnAnim(true);
+        if (returnTimerRef.current) window.clearTimeout(returnTimerRef.current);
+        returnTimerRef.current = window.setTimeout(() => setReturnAnim(false), 300);
+    };
+
+    const closeProjectStories = () => {
+        if (isWipingRef.current) return;
+        isWipingRef.current = true;
         triggerHomeReturnAnim();
+        window.setTimeout(() => {
+            isWipingRef.current = false;
+        }, 420);
     };
 
     // Lock home entrance animations after first play so returning from Projects never replays them
@@ -2144,6 +2417,29 @@ export default function App() {
                         100% { opacity: 0; transform: translate(-50%, -22px); }
                     }
 
+                    /* Roaming cat pixel thought cloud */
+                    .cat-pixel-cloud {
+                        transition: opacity 220ms steps(3, end), filter 120ms steps(2, end);
+                    }
+
+                    .cat-pixel-cloud:hover {
+                        filter: brightness(1.04);
+                    }
+
+                    .cat-pixel-cloud:active {
+                        filter: brightness(0.95);
+                    }
+
+                    .cat-bubble-pop {
+                        animation: catBubblePop 0.18s steps(3, end) both;
+                    }
+
+                    @keyframes catBubblePop {
+                        0% { opacity: 0.35; transform: translateY(3px); }
+                        60% { opacity: 1; transform: translateY(-2px); }
+                        100% { opacity: 1; transform: translateY(0); }
+                    }
+
                     .pixel-steam-a {
                         animation: pixelTailA 1.2s steps(1, end) infinite;
                     }
@@ -2334,13 +2630,21 @@ export default function App() {
                 wipeId={wipe.id}
                 color={wipe.color}
                 mode={wipe.mode}
-                onMidpoint={wipe.mode === 'diagonal' ? () => setTheme((curr) => (curr === 'dark' ? 'light' : 'dark')) : undefined}
+                onMidpoint={
+                    wipe.mode === 'diagonal'
+                        ? () => setTheme((curr) => (curr === 'dark' ? 'light' : 'dark'))
+                        : wipe.mode === 'center-out'
+                            ? () => commitOpenProjectStories(pendingProjectIndexRef.current)
+                            : wipe.mode === 'edges-in'
+                                ? commitCloseProjectStories
+                                : undefined
+                }
             />
             <PixelCursorTrail enabled={true} theme={theme} />
             <PixelClickSparks theme={theme} />
             <ThemeToggle theme={theme} onToggle={handleToggleTheme} />
             {activeProjectStory !== null && (
-                <div className="relative z-10">
+                <div className="relative z-10 story-view-in">
                     <ProjectsStoryPage
                         activeIndex={activeProjectStory}
                         onSelectIndex={openProjectStories}
