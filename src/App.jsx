@@ -30,7 +30,7 @@ const contactInfo = {
     email: "work.sruchir@gmail.com",
     linkedin: "https://www.linkedin.com//in/ruchir-srivastava-a6b568282/",
     github: "https://github.com/ssshaise",
-    website: "https://example.com"
+    website: "https://ruchirrr.me"
 };
 
 const experiences = [
@@ -53,7 +53,7 @@ const projects = [
         slug: "glance",
         title: "Glance",
         tagline: "A context-aware multimodal AI companion that understands what's on your screen.",
-        description: "Glance is a Windows AI desktop assistant that uses text, images, PDFs, and voice to provide context-aware, step-by-step explanations of what you're viewing.",
+        description: "A context-aware multimodal AI companion that understands what's on your screen. Highlight text (Alt+G) or circle a region (Alt+Shift+G) for instant, context-aware explanations.",
         tags: ["Electron", "LangGraph", "Python", "LangChain"],
         repoUrl: "https://github.com/ssshaise/Glance",
         story: {
@@ -64,24 +64,6 @@ const projects = [
         showcase: {
             image: "/glance.gif",
             caption: "Highlight text (Alt+G) or circle a region (Alt+Shift+G) for instant, context-aware explanations.",
-            demoUrl: ""
-        }
-    },
-    {
-        slug: "researchgpt",
-        title: "ReasearchGpt",
-        tagline: "Turning dense PDFs, images, and notes into fast, conversational research.",
-        description: "Built and deployed an AI chatbot using LangChain for fast, accurate document analysis across PDFs, images, and text with FAISS-based retrieval.",
-        tags: ["Python", "LangChain", "Streamlit", "FAISS"],
-        repoUrl: "https://github.com/ssshaise/Doc-Analysis-and-Theme-Synthesis-CB",
-        story: {
-            problem: "Going through large collections of research documents, PDFs, and scanned notes manually makes synthesizing themes and finding specific answers slow and repetitive.",
-            journey: "Using LangChain and FAISS vector retrieval wrapped in a Streamlit interface, I wired up a pipeline that indexes uploaded PDFs, images, and text for grounded Q&A.",
-            outcome: "The result is an interactive assistant that quickly retrieves relevant context and helps synthesize themes across multiple documents in one place."
-        },
-        showcase: {
-            image: "",
-            caption: "Demo in Progress",
             demoUrl: ""
         }
     },
@@ -98,11 +80,30 @@ const projects = [
             outcome: "It serves as a research-grade decision support engine built to reason about counterfactuals and answer real-time \"What if?\" questions."
         },
         showcase: {
-            image: "",
-            caption: "Demo in Progress",
-            demoUrl: ""
+            image: "/rcie.gif",
+            caption: "Live interactive causal decision studio — discover DAGs, simulate do(X) interventions, and replay counterfactuals.",
+            demoUrl: "https://rcie.vercel.app/"
         }
     },
+
+    {
+        slug: "researchgpt",
+        title: "ReasearchGpt",
+        tagline: "Turning dense PDFs, images, and notes into fast, conversational research.",
+        description: "Built and deployed an AI chatbot using LangChain for fast, accurate document analysis across PDFs, images, and text with FAISS-based retrieval.",
+        tags: ["Python", "LangChain", "Streamlit", "FAISS"],
+        repoUrl: "https://github.com/ssshaise/Doc-Analysis-and-Theme-Synthesis-CB",
+        story: {
+            problem: "Going through large collections of research documents, PDFs, and scanned notes manually makes synthesizing themes and finding specific answers slow and repetitive.",
+            journey: "Using LangChain and FAISS vector retrieval wrapped in a Streamlit interface, I wired up a pipeline that indexes uploaded PDFs, images, and text for grounded Q&A.",
+            outcome: "The result is an interactive assistant that quickly retrieves relevant context and helps synthesize themes across multiple documents in one place."
+        },
+        showcase: {
+            image: "/rag.gif",
+            caption: "Smart RAG v2.0 in action — hybrid FAISS + BM25 retrieval, CRAG self-correction, grounded quotes & full trace UI.",
+            demoUrl: ""
+        }
+    }
 ];
 
 const education = {
@@ -441,7 +442,7 @@ const CAT_QUIPS = [
     "pet me for +10 luck",
     "still waiting on npm install",
     "building cool stuff @ 2am",
-    "chai > cold brew",
+    "coffee > chai",
     "git push --force... jk",
     "feeding on caffeine & tensors",
     "hello world! (and fish)",
@@ -1560,6 +1561,7 @@ const PixelScrollBar = ({ theme }) => {
 const Card = ({ children, className = '', style = {}, onClick }) => {
     const theme = useContext(ThemeContext);
     const isDark = theme === 'dark';
+    const shellRef = useRef(null);
     const cardRef = useRef(null);
     const glareRef = useRef(null);
     const rafRef = useRef(null);
@@ -1571,12 +1573,14 @@ const Card = ({ children, className = '', style = {}, onClick }) => {
     }, []);
 
     const handleMouseMove = (e) => {
+        const shellEl = shellRef.current;
         const cardEl = cardRef.current;
         const glareEl = glareRef.current;
-        if (!cardEl || !glareEl) return;
-        const rect = cardEl.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
+        if (!shellEl || !cardEl || !glareEl) return;
+        // Measure the static untransformed outer shell so tilting never shifts its own hitbox
+        const rect = shellEl.getBoundingClientRect();
+        const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+        const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
         const gx = (x / rect.width) * 100;
         const gy = (y / rect.height) * 100;
         const rx = ((y - rect.height / 2) / (rect.height / 2)) * -4;
@@ -1600,16 +1604,20 @@ const Card = ({ children, className = '', style = {}, onClick }) => {
     };
 
     const themeCardClasses = isDark
-        ? 'portfolio-card-dark bg-black/50 border-white/10 hover:border-slate-700/90 hover:bg-black/65'
-        : 'portfolio-card-light bg-black/45 border-white/15 hover:border-purple-400/60 hover:bg-black/60';
+        ? 'portfolio-card-dark bg-black/50 border-white/10'
+        : 'portfolio-card-light bg-black/45 border-white/15';
 
     return (
-        <div className={className} style={{ ...style, perspective: '1000px' }}>
+        <div
+            ref={shellRef}
+            onMouseMove={handleMouseMove}
+            onMouseLeave={handleMouseLeave}
+            className={`portfolio-card-shell ${className}`}
+            style={{ ...style, perspective: '1000px' }}
+        >
             <div
                 ref={cardRef}
                 onClick={onClick}
-                onMouseMove={handleMouseMove}
-                onMouseLeave={handleMouseLeave}
                 className={`portfolio-card relative overflow-hidden w-full border rounded-2xl p-4 md:p-6 ${themeCardClasses} ${onClick ? 'cursor-pointer' : ''}`}
             >
                 <div
@@ -1882,6 +1890,668 @@ const ProjectCard = ({ className = '', style = {}, onOpenStories }) => {
     );
 };
 
+// --- Hand-sprited Pixel Art Storybook under Glance Demo ---
+const PixelDocSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated' }}>
+        {/* Page shadow & body */}
+        <rect x="3" y="2" width="9" height="11" fill="#020617" opacity="0.6" />
+        <rect x="2" y="1" width="8" height="11" fill="#f1f5f9" />
+        <rect x="10" y="3" width="1" height="9" fill="#f1f5f9" />
+        <rect x="9" y="1" width="1" height="1" fill="#cbd5e1" />
+        <rect x="9" y="2" width="2" height="1" fill="#cbd5e1" />
+        {/* Text lines */}
+        <rect x="4" y="3" width="4" height="1" fill="#64748b" />
+        <rect x="4" y="5" width="5" height="1" fill="#c084fc" />
+        <rect x="4" y="7" width="6" height="1" fill="#94a3b8" />
+        <rect x="4" y="9" width="4" height="1" fill="#94a3b8" />
+        {/* Highlight sparkle */}
+        <rect x="11" y="5" width="1" height="3" fill="#fde047" />
+        <rect x="10" y="6" width="3" height="1" fill="#fde047" />
+    </svg>
+);
+
+const PixelEyeGlassSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated', animationDelay: '-0.3s' }}>
+        {/* Lens outline */}
+        <rect x="3" y="1" width="5" height="1" fill="#e9d5ff" />
+        <rect x="2" y="2" width="1" height="5" fill="#e9d5ff" />
+        <rect x="8" y="2" width="1" height="5" fill="#e9d5ff" />
+        <rect x="3" y="7" width="5" height="1" fill="#e9d5ff" />
+        {/* Lens glass */}
+        <rect x="3" y="2" width="5" height="5" fill="#1e1b4b" />
+        {/* Tiny pixel eye inside */}
+        <rect x="4" y="4" width="3" height="2" fill="#f8fafc" />
+        <rect x="5" y="4" width="1" height="2" fill="#38bdf8" />
+        {/* Glint */}
+        <rect x="3" y="2" width="1" height="1" fill="#7dd3fc" />
+        {/* Handle */}
+        <rect x="8" y="7" width="1" height="1" fill="#94a3b8" />
+        <rect x="9" y="8" width="2" height="2" fill="#a78bfa" />
+        <rect x="10" y="10" width="2" height="2" fill="#7c3aed" />
+        <rect x="11" y="11" width="2" height="2" fill="#5b21b6" />
+    </svg>
+);
+
+const PixelBrainPillSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated', animationDelay: '-0.6s' }}>
+        {/* Tiny retro chat/tutor pill */}
+        <rect x="2" y="3" width="10" height="7" fill="#1e1b4b" />
+        <rect x="3" y="2" width="8" height="1" fill="#a78bfa" />
+        <rect x="3" y="10" width="8" height="1" fill="#a78bfa" />
+        <rect x="1" y="4" width="1" height="5" fill="#a78bfa" />
+        <rect x="12" y="4" width="1" height="5" fill="#a78bfa" />
+        {/* Lightning bolt spark inside */}
+        <rect x="7" y="3" width="2" height="1" fill="#fde047" />
+        <rect x="6" y="4" width="2" height="1" fill="#fde047" />
+        <rect x="5" y="5" width="4" height="1" fill="#fde047" />
+        <rect x="6" y="6" width="2" height="1" fill="#fde047" />
+        <rect x="5" y="7" width="2" height="1" fill="#fde047" />
+        <rect x="4" y="8" width="2" height="1" fill="#facc15" />
+        {/* Thought dots below */}
+        <rect x="3" y="11" width="2" height="1" fill="#c084fc" />
+        <rect x="2" y="12" width="1" height="1" fill="#e9d5ff" />
+    </svg>
+);
+
+const PixelVoiceBoxSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated', animationDelay: '-0.2s' }}>
+        {/* Little speaker */}
+        <rect x="2" y="5" width="2" height="4" fill="#cbd5e1" />
+        <rect x="4" y="4" width="1" height="6" fill="#e2e8f0" />
+        <rect x="5" y="3" width="1" height="8" fill="#e2e8f0" />
+        <rect x="6" y="2" width="1" height="10" fill="#a78bfa" />
+        {/* Soundwave arcs */}
+        <rect x="8" y="5" width="1" height="4" fill="#34d399" />
+        <rect x="10" y="3" width="1" height="2" fill="#38bdf8" />
+        <rect x="11" y="5" width="1" height="4" fill="#38bdf8" />
+        <rect x="10" y="9" width="1" height="2" fill="#38bdf8" />
+        {/* Floating music pixel note */}
+        <rect x="11" y="0" width="1" height="3" fill="#fde047" />
+        <rect x="12" y="0" width="2" height="1" fill="#fde047" />
+        <rect x="10" y="2" width="2" height="1" fill="#fde047" />
+    </svg>
+);
+
+const PixelLockDoodle = () => (
+    <svg width="16" height="16" viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden="true" className="inline-block shrink-0" style={{ imageRendering: 'pixelated' }}>
+        <rect x="2" y="0" width="4" height="1" fill="#34d399" />
+        <rect x="2" y="1" width="1" height="2" fill="#34d399" />
+        <rect x="5" y="1" width="1" height="2" fill="#34d399" />
+        <rect x="1" y="3" width="6" height="5" fill="#10b981" />
+        <rect x="3" y="5" width="2" height="2" fill="#020617" />
+    </svg>
+);
+
+const PixelFlowerMark = () => (
+    <svg width="24" height="24" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0" style={{ imageRendering: 'pixelated' }}>
+        <rect x="4" y="1" width="3" height="2" fill="#e9d5ff" />
+        <rect x="4" y="8" width="3" height="2" fill="#bae6fd" />
+        <rect x="1" y="4" width="2" height="3" fill="#f5d0fe" />
+        <rect x="8" y="4" width="2" height="3" fill="#c4b5fd" />
+        <rect x="3" y="3" width="5" height="5" fill="#a78bfa" />
+        <rect x="4" y="4" width="3" height="3" fill="#ffffff" />
+        <rect x="5" y="5" width="1" height="1" fill="#fde047" />
+    </svg>
+);
+
+// Hand-drawn dotted pixel arrow swooping between story beats
+const PixelCurvedArrow = ({ flip = false, color = '#c084fc', tipColor = '#f5d0fe' }) => (
+    <div className={`hidden sm:flex ${flip ? 'justify-start pl-24 md:pl-44' : 'justify-end pr-24 md:pr-44'} -my-2 pointer-events-none select-none`} aria-hidden="true">
+        <svg
+            width="160"
+            height="48"
+            viewBox="0 0 40 12"
+            shapeRendering="crispEdges"
+            style={{
+                imageRendering: 'pixelated',
+                transform: flip ? 'scaleX(-1)' : 'none',
+            }}
+        >
+            {/* Dotted sweeping curve right-to-left & downward */}
+            <rect x="34" y="1" width="2" height="1" fill={color} opacity="0.55" />
+            <rect x="30" y="2" width="2" height="1" fill={color} opacity="0.7" />
+            <rect x="26" y="3" width="2" height="1" fill={color} opacity="0.8" />
+            <rect x="22" y="4" width="2" height="1" fill={color} opacity="0.9" />
+            <rect x="18" y="5" width="2" height="1" fill={color} />
+            <rect x="14" y="6" width="2" height="1" fill={color} />
+            <rect x="10" y="7" width="2" height="1" fill={color} />
+            <rect x="8" y="8" width="2" height="1" fill={color} />
+            {/* Tiny sparkle beside path */}
+            <rect x="20" y="1" width="1" height="1" fill="#fde047" opacity="0.85" />
+            <rect x="29" y="6" width="1" height="1" fill="#7dd3fc" opacity="0.7" />
+            {/* Pixel arrowhead pointing down-left */}
+            <rect x="6" y="9" width="2" height="1" fill={tipColor} />
+            <rect x="5" y="7" width="1" height="3" fill={tipColor} />
+            <rect x="6" y="10" width="3" height="1" fill={tipColor} />
+        </svg>
+    </div>
+);
+
+const GlanceFieldManual = () => (
+    <section
+        aria-label="How Glance works story"
+        className="relative flex flex-col gap-3 pt-4 pb-2"
+    >
+        {/* Opening doodle note + arrow down into the story */}
+        <div className="flex flex-col items-center text-center mb-2">
+            <div className="inline-flex items-center gap-2 text-lg md:text-2xl text-purple-200 tracking-wide">
+                <span className="text-yellow-300 text-base">✦</span>
+                <span>how glance actually works</span>
+                <span className="text-sky-300 text-base">✦</span>
+            </div>
+            <svg width="20" height="24" viewBox="0 0 5 6" shapeRendering="crispEdges" aria-hidden="true" className="mt-1" style={{ imageRendering: 'pixelated' }}>
+                <rect x="2" y="0" width="1" height="1" fill="#c084fc" opacity="0.6" />
+                <rect x="2" y="2" width="1" height="1" fill="#c084fc" opacity="0.85" />
+                <rect x="0" y="3" width="1" height="1" fill="#f5d0fe" />
+                <rect x="1" y="4" width="1" height="1" fill="#f5d0fe" />
+                <rect x="2" y="5" width="1" height="1" fill="#f5d0fe" />
+                <rect x="3" y="4" width="1" height="1" fill="#f5d0fe" />
+                <rect x="4" y="3" width="1" height="1" fill="#f5d0fe" />
+            </svg>
+        </div>
+
+        {/* Beat 01 — Left */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-purple-300/40" style={{ boxShadow: '4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelDocSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-purple-300">01 / SPOT IT</span>
+                <h4 className="text-2xl text-slate-100 leading-none">you hit something confusing</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    dense paper? weird math? ugly diagram? highlight it and press{' '}
+                    <kbd className="px-1.5 py-0.5 text-sm text-yellow-200 bg-purple-950/90 border border-purple-400/70">Alt+G</kbd>
+                    {' '}— or circle anything on screen with{' '}
+                    <kbd className="px-1.5 py-0.5 text-sm text-sky-200 bg-indigo-950/90 border border-sky-400/70">Alt+Shift+G</kbd>.
+                </p>
+            </div>
+        </div>
+
+        <PixelCurvedArrow />
+
+        {/* Beat 02 — Right */}
+        <div className="self-end flex flex-col sm:flex-row-reverse items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-sky-300/40 sm:text-right" style={{ boxShadow: '-4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelEyeGlassSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-sky-300">02 / CONTEXT</span>
+                <h4 className="text-2xl text-slate-100 leading-none">it quietly reads the room</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    no clipboard hijacking. glance grabs window context, windows ocr &amp; your circled arrows directly — skipping password managers.
+                </p>
+                <span className="inline-flex sm:justify-end items-center gap-1.5 text-sm text-emerald-300 mt-0.5">
+                    <PixelLockDoodle />
+                    <span>keys stay encrypted locally via windows dpapi</span>
+                </span>
+            </div>
+        </div>
+
+        <PixelCurvedArrow flip color="#38bdf8" tipColor="#bae6fd" />
+
+        {/* Beat 03 — Left */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-amber-300/40" style={{ boxShadow: '4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelBrainPillSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-amber-300">03 / EXPLAIN</span>
+                <h4 className="text-2xl text-slate-100 leading-none">it teaches like a friend</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    an electron overlay talks to a local python + langgraph brain — streaming intuition-first steps, katex math &amp; code, plus pdf drops &amp; voice input. shrink it into a tiny floating pill whenever you want.
+                </p>
+            </div>
+        </div>
+
+        <PixelCurvedArrow color="#fbbf24" tipColor="#fef08a" />
+
+        {/* Beat 04 — Right */}
+        <div className="self-end flex flex-col sm:flex-row-reverse items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-emerald-300/40 sm:text-right" style={{ boxShadow: '-4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelVoiceBoxSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-emerald-300">04 / YOUR WAY</span>
+                <h4 className="text-2xl text-slate-100 leading-none">your model, your voice</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    plug in gemini, groq, openai or claude — or go 100% offline with ollama &amp; piper neural voices. saved in local sqlite vector history.
+                </p>
+            </div>
+        </div>
+
+        {/* Pixel sign-off doodle */}
+        <div className="mt-4 pt-4 flex flex-wrap items-center justify-between gap-4 border-t-2 border-dashed border-white/15">
+            <div className="inline-flex items-center gap-2.5 text-base md:text-lg text-slate-300">
+                <PixelFlowerMark />
+                <span>win 10/11 · mit · no python/node setup needed</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                    href="https://github.com/ssshaise/Glance/releases/latest"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pixel-story-btn inline-flex items-center gap-2 px-4 py-1.5 text-base text-purple-100 bg-purple-950/80 border-2 border-purple-300/70 hover:bg-purple-900/80 transition-colors"
+                >
+                    <span>grab installer ↓</span>
+                </a>
+                <a
+                    href="https://github.com/ssshaise/Glance#readme"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 text-base text-slate-200 bg-black/60 border-2 border-slate-500/70 hover:border-purple-300/70 hover:text-purple-200 transition-colors"
+                >
+                    <span>full readme</span>
+                    <ExternalLink size={14} />
+                </a>
+            </div>
+        </div>
+    </section>
+);
+
+// --- Hand-sprited Pixel Art Storybook under RCIE Demo ---
+const PixelCsvTableSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated' }}>
+        {/* Table shadow & frame */}
+        <rect x="2" y="3" width="11" height="10" fill="#020617" opacity="0.6" />
+        <rect x="1" y="2" width="11" height="10" fill="#0f172a" />
+        <rect x="1" y="2" width="11" height="1" fill="#c4b5fd" />
+        <rect x="1" y="11" width="11" height="1" fill="#c4b5fd" />
+        <rect x="1" y="2" width="1" height="10" fill="#c4b5fd" />
+        <rect x="11" y="2" width="1" height="10" fill="#c4b5fd" />
+        {/* Header bar */}
+        <rect x="2" y="3" width="9" height="2" fill="#4c1d95" />
+        <rect x="3" y="3" width="2" height="1" fill="#e9d5ff" />
+        <rect x="6" y="3" width="2" height="1" fill="#e9d5ff" />
+        <rect x="9" y="3" width="1" height="1" fill="#e9d5ff" />
+        {/* Color-coded cells */}
+        <rect x="2" y="6" width="3" height="1" fill="#38bdf8" />
+        <rect x="6" y="6" width="2" height="1" fill="#94a3b8" />
+        <rect x="9" y="6" width="2" height="1" fill="#34d399" />
+        <rect x="2" y="8" width="3" height="1" fill="#a78bfa" />
+        <rect x="6" y="8" width="2" height="1" fill="#fde047" />
+        <rect x="9" y="8" width="2" height="1" fill="#94a3b8" />
+        <rect x="2" y="10" width="3" height="1" fill="#94a3b8" />
+        <rect x="6" y="10" width="2" height="1" fill="#34d399" />
+        <rect x="9" y="10" width="2" height="1" fill="#f472b6" />
+        {/* Corner sparkle */}
+        <rect x="12" y="1" width="1" height="3" fill="#fde047" />
+        <rect x="11" y="2" width="3" height="1" fill="#fde047" />
+    </svg>
+);
+
+const PixelDagSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated', animationDelay: '-0.3s' }}>
+        {/* Directed edges */}
+        <rect x="4" y="3" width="3" height="1" fill="#7dd3fc" />
+        <rect x="7" y="4" width="1" height="1" fill="#bae6fd" />
+        <rect x="3" y="5" width="1" height="3" fill="#c084fc" />
+        <rect x="4" y="8" width="1" height="1" fill="#e9d5ff" />
+        <rect x="6" y="9" width="2" height="1" fill="#34d399" />
+        <rect x="8" y="8" width="1" height="1" fill="#a7f3d0" />
+        {/* Top-left node */}
+        <rect x="1" y="1" width="3" height="3" fill="#a78bfa" />
+        <rect x="2" y="2" width="1" height="1" fill="#f8fafc" />
+        {/* Right target node */}
+        <rect x="9" y="4" width="4" height="4" fill="#38bdf8" />
+        <rect x="10" y="5" width="2" height="2" fill="#e0f2fe" />
+        {/* Bottom-left mediator node */}
+        <rect x="2" y="9" width="3" height="3" fill="#34d399" />
+        <rect x="3" y="10" width="1" height="1" fill="#ecfdf5" />
+    </svg>
+);
+
+const PixelSliderCurveSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated', animationDelay: '-0.6s' }}>
+        {/* Axes */}
+        <rect x="2" y="1" width="1" height="9" fill="#64748b" />
+        <rect x="2" y="9" width="11" height="1" fill="#64748b" />
+        {/* Confidence band + rising curve */}
+        <rect x="4" y="6" width="2" height="3" fill="#fbbf24" opacity="0.28" />
+        <rect x="6" y="4" width="2" height="4" fill="#fbbf24" opacity="0.28" />
+        <rect x="8" y="2" width="2" height="4" fill="#fbbf24" opacity="0.28" />
+        <rect x="10" y="1" width="2" height="3" fill="#fbbf24" opacity="0.28" />
+        <rect x="3" y="8" width="2" height="1" fill="#fde047" />
+        <rect x="5" y="7" width="1" height="1" fill="#fde047" />
+        <rect x="6" y="6" width="2" height="1" fill="#fde047" />
+        <rect x="8" y="4" width="1" height="2" fill="#fde047" />
+        <rect x="9" y="3" width="2" height="1" fill="#fde047" />
+        <rect x="11" y="2" width="2" height="1" fill="#fef9c3" />
+        {/* Intervention slider track below */}
+        <rect x="2" y="12" width="10" height="1" fill="#475569" />
+        <rect x="2" y="12" width="6" height="1" fill="#c084fc" />
+        <rect x="7" y="11" width="2" height="3" fill="#f8fafc" />
+    </svg>
+);
+
+const PixelStreamPulseSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated', animationDelay: '-0.2s' }}>
+        {/* Live ECG / stream pulse */}
+        <rect x="1" y="7" width="3" height="1" fill="#34d399" />
+        <rect x="4" y="6" width="1" height="1" fill="#34d399" />
+        <rect x="5" y="4" width="1" height="2" fill="#6ee7b7" />
+        <rect x="6" y="2" width="1" height="3" fill="#a7f3d0" />
+        <rect x="7" y="5" width="1" height="5" fill="#10b981" />
+        <rect x="8" y="9" width="1" height="3" fill="#059669" />
+        <rect x="9" y="7" width="1" height="2" fill="#34d399" />
+        <rect x="10" y="7" width="3" height="1" fill="#34d399" />
+        {/* Live pulsing dot */}
+        <rect x="11" y="2" width="2" height="2" fill="#fde047" />
+        <rect x="10" y="3" width="1" height="1" fill="#34d399" opacity="0.6" />
+    </svg>
+);
+
+const PixelNodeMark = () => (
+    <svg width="24" height="24" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0" style={{ imageRendering: 'pixelated' }}>
+        <rect x="3" y="2" width="5" height="1" fill="#94a3b8" />
+        <rect x="2" y="4" width="1" height="3" fill="#94a3b8" />
+        <rect x="5" y="7" width="3" height="1" fill="#94a3b8" />
+        <rect x="1" y="1" width="3" height="3" fill="#a78bfa" />
+        <rect x="7" y="1" width="3" height="3" fill="#38bdf8" />
+        <rect x="2" y="7" width="3" height="3" fill="#34d399" />
+        <rect x="8" y="7" width="2" height="2" fill="#fde047" />
+    </svg>
+);
+
+const RciePixelStory = () => (
+    <section
+        aria-label="How RCIE works story"
+        className="relative flex flex-col gap-3 pt-4 pb-2"
+    >
+        {/* Opening doodle note + arrow down into the story */}
+        <div className="flex flex-col items-center text-center mb-2">
+            <div className="inline-flex items-center gap-2 text-lg md:text-2xl text-purple-200 tracking-wide">
+                <span className="text-yellow-300 text-base">✦</span>
+                <span>how rcie asks &ldquo;what if?&rdquo;</span>
+                <span className="text-emerald-300 text-base">✦</span>
+            </div>
+            <svg width="20" height="24" viewBox="0 0 5 6" shapeRendering="crispEdges" aria-hidden="true" className="mt-1" style={{ imageRendering: 'pixelated' }}>
+                <rect x="2" y="0" width="1" height="1" fill="#c084fc" opacity="0.6" />
+                <rect x="2" y="2" width="1" height="1" fill="#c084fc" opacity="0.85" />
+                <rect x="0" y="3" width="1" height="1" fill="#f5d0fe" />
+                <rect x="1" y="4" width="1" height="1" fill="#f5d0fe" />
+                <rect x="2" y="5" width="1" height="1" fill="#f5d0fe" />
+                <rect x="3" y="4" width="1" height="1" fill="#f5d0fe" />
+                <rect x="4" y="3" width="1" height="1" fill="#f5d0fe" />
+            </svg>
+        </div>
+
+        {/* Beat 01 — Left */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-purple-300/40" style={{ boxShadow: '4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelCsvTableSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-purple-300">01 / DISCOVER</span>
+                <h4 className="text-2xl text-slate-100 leading-none">you drop messy data in</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    upload a csv or test built-in benchmarks like ai evals &amp; saas churn. rcie cleans it and runs{' '}
+                    <kbd className="px-1.5 py-0.5 text-sm text-purple-200 bg-purple-950/90 border border-purple-400/70">PC</kbd>{' '}
+                    <kbd className="px-1.5 py-0.5 text-sm text-sky-200 bg-indigo-950/90 border border-sky-400/70">GES</kbd>{' '}
+                    <kbd className="px-1.5 py-0.5 text-sm text-emerald-200 bg-emerald-950/80 border border-emerald-400/70">GRaSP</kbd>{' '}
+                    or{' '}
+                    <kbd className="px-1.5 py-0.5 text-sm text-yellow-200 bg-amber-950/80 border border-amber-400/70">NOTEARS</kbd>{' '}
+                    to uncover who causes what.
+                </p>
+            </div>
+        </div>
+
+        <PixelCurvedArrow />
+
+        {/* Beat 02 — Right */}
+        <div className="self-end flex flex-col sm:flex-row-reverse items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-sky-300/40 sm:text-right" style={{ boxShadow: '-4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelDagSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-sky-300">02 / MODEL</span>
+                <h4 className="text-2xl text-slate-100 leading-none">it draws the causal map</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    pin or forbid edges by hand (or ask gemini for domain priors), then fit calibrated pytorch neural scms — recording real noise σᵢ instead of guessing.
+                </p>
+                <span className="inline-flex sm:justify-end items-center gap-1.5 text-sm text-yellow-200 mt-0.5">
+                    <span>✦</span>
+                    <span>P(Y | do(X)) ≠ P(Y | X) — interventions, not vibes</span>
+                </span>
+            </div>
+        </div>
+
+        <PixelCurvedArrow flip color="#38bdf8" tipColor="#bae6fd" />
+
+        {/* Beat 03 — Left */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-amber-300/40" style={{ boxShadow: '4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelSliderCurveSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-amber-300">03 / INTERVENE</span>
+                <h4 className="text-2xl text-slate-100 leading-none">it simulates every &ldquo;what if?&rdquo;</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    compare control vs. treatment with paired ATE &amp; 90% confidence intervals, sweep the goal seeker for targets, or replay pearl&apos;s 3-step counterfactuals (abduction → action → predict).
+                </p>
+            </div>
+        </div>
+
+        <PixelCurvedArrow color="#fbbf24" tipColor="#fef08a" />
+
+        {/* Beat 04 — Right */}
+        <div className="self-end flex flex-col sm:flex-row-reverse items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-emerald-300/40 sm:text-right" style={{ boxShadow: '-4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelStreamPulseSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-emerald-300">04 / ADAPT LIVE</span>
+                <h4 className="text-2xl text-slate-100 leading-none">it updates while data streams</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    feed micro-batches to <code className="text-emerald-200">/stream/update</code> for online gradient steps &amp; EMA noise updates without retraining from scratch.
+                </p>
+            </div>
+        </div>
+
+        {/* Pixel sign-off doodle */}
+        <div className="mt-4 pt-4 flex flex-wrap items-center justify-between gap-4 border-t-2 border-dashed border-white/15">
+            <div className="inline-flex items-center gap-2.5 text-base md:text-lg text-slate-300">
+                <PixelNodeMark />
+                <span>v2.0 · fastapi + pytorch · react studio on vercel &amp; hf spaces</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                    href="https://rcie.vercel.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pixel-story-btn inline-flex items-center gap-2 px-4 py-1.5 text-base text-purple-100 bg-purple-950/80 border-2 border-purple-300/70 hover:bg-purple-900/80 transition-colors"
+                >
+                    <span>try live studio ↗</span>
+                </a>
+                <a
+                    href="https://github.com/ssshaise/Real-Time-Causal-Inference-Engine#readme"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 text-base text-slate-200 bg-black/60 border-2 border-slate-500/70 hover:border-purple-300/70 hover:text-purple-200 transition-colors"
+                >
+                    <span>full readme</span>
+                    <ExternalLink size={14} />
+                </a>
+            </div>
+        </div>
+    </section>
+);
+
+// --- Hand-sprited Pixel Art Storybook under ResearchGpt (Smart RAG v2.0) Demo ---
+const PixelBookshelfSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated' }}>
+        {/* Back tilted doc */}
+        <rect x="6" y="1" width="6" height="9" fill="#312e81" />
+        <rect x="7" y="2" width="4" height="1" fill="#a78bfa" />
+        <rect x="7" y="4" width="3" height="1" fill="#c4b5fd" />
+        {/* Front stacked books / docs */}
+        <rect x="1" y="4" width="9" height="3" fill="#7c3aed" />
+        <rect x="2" y="5" width="7" height="1" fill="#e9d5ff" />
+        <rect x="2" y="7" width="10" height="3" fill="#0284c7" />
+        <rect x="3" y="8" width="8" height="1" fill="#bae6fd" />
+        <rect x="1" y="10" width="9" height="3" fill="#059669" />
+        <rect x="2" y="11" width="7" height="1" fill="#a7f3d0" />
+        {/* Sparkle */}
+        <rect x="12" y="3" width="1" height="3" fill="#fde047" />
+        <rect x="11" y="4" width="3" height="1" fill="#fde047" />
+    </svg>
+);
+
+const PixelHybridRadarSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated', animationDelay: '-0.3s' }}>
+        {/* Dense (FAISS) ring */}
+        <rect x="2" y="2" width="5" height="1" fill="#a78bfa" />
+        <rect x="1" y="3" width="1" height="5" fill="#a78bfa" />
+        <rect x="7" y="3" width="1" height="5" fill="#a78bfa" />
+        <rect x="2" y="8" width="5" height="1" fill="#a78bfa" />
+        <rect x="3" y="4" width="3" height="3" fill="#4c1d95" />
+        {/* Sparse (BM25) ring overlapping */}
+        <rect x="6" y="4" width="5" height="1" fill="#38bdf8" />
+        <rect x="5" y="5" width="1" height="5" fill="#38bdf8" />
+        <rect x="11" y="5" width="1" height="5" fill="#38bdf8" />
+        <rect x="6" y="10" width="5" height="1" fill="#38bdf8" />
+        <rect x="7" y="6" width="3" height="3" fill="#0c4a6e" />
+        {/* Fusion overlap spark */}
+        <rect x="5" y="5" width="3" height="3" fill="#e0f2fe" />
+        <rect x="6" y="6" width="1" height="1" fill="#fde047" />
+        {/* Corner hit dots */}
+        <rect x="12" y="1" width="1" height="1" fill="#34d399" />
+        <rect x="1" y="11" width="1" height="1" fill="#f472b6" />
+    </svg>
+);
+
+const PixelScaleCheckSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated', animationDelay: '-0.6s' }}>
+        {/* Shield body */}
+        <rect x="3" y="1" width="8" height="2" fill="#fbbf24" />
+        <rect x="2" y="3" width="10" height="5" fill="#f59e0b" />
+        <rect x="3" y="8" width="8" height="2" fill="#d97706" />
+        <rect x="5" y="10" width="4" height="2" fill="#b45309" />
+        <rect x="6" y="12" width="2" height="1" fill="#78350f" />
+        {/* Inner dark face */}
+        <rect x="4" y="3" width="6" height="5" fill="#0f172a" />
+        <rect x="5" y="8" width="4" height="1" fill="#0f172a" />
+        {/* Crisp checkmark inside */}
+        <rect x="5" y="6" width="1" height="1" fill="#34d399" />
+        <rect x="6" y="7" width="1" height="1" fill="#34d399" />
+        <rect x="7" y="6" width="1" height="1" fill="#6ee7b7" />
+        <rect x="8" y="5" width="1" height="1" fill="#6ee7b7" />
+        <rect x="9" y="4" width="1" height="1" fill="#a7f3d0" />
+    </svg>
+);
+
+const PixelQuillTraceSprite = () => (
+    <svg width="56" height="56" viewBox="0 0 14 14" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0 pixel-note-bob" style={{ imageRendering: 'pixelated', animationDelay: '-0.2s' }}>
+        {/* Scroll */}
+        <rect x="1" y="3" width="9" height="9" fill="#f1f5f9" />
+        <rect x="2" y="2" width="7" height="1" fill="#cbd5e1" />
+        <rect x="2" y="12" width="7" height="1" fill="#cbd5e1" />
+        {/* Verified quote lines */}
+        <rect x="3" y="5" width="5" height="1" fill="#10b981" />
+        <rect x="3" y="7" width="4" height="1" fill="#64748b" />
+        <rect x="3" y="9" width="5" height="1" fill="#a78bfa" />
+        {/* Floating pixel quill */}
+        <rect x="11" y="1" width="2" height="2" fill="#fde047" />
+        <rect x="10" y="3" width="2" height="2" fill="#e9d5ff" />
+        <rect x="9" y="5" width="2" height="2" fill="#c084fc" />
+        <rect x="8" y="7" width="1" height="2" fill="#f8fafc" />
+    </svg>
+);
+
+const PixelBookMark = () => (
+    <svg width="24" height="24" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0" style={{ imageRendering: 'pixelated' }}>
+        <rect x="1" y="2" width="4" height="7" fill="#a78bfa" />
+        <rect x="6" y="2" width="4" height="7" fill="#38bdf8" />
+        <rect x="5" y="3" width="1" height="6" fill="#0f172a" />
+        <rect x="2" y="4" width="2" height="1" fill="#f8fafc" />
+        <rect x="7" y="4" width="2" height="1" fill="#f8fafc" />
+        <rect x="2" y="6" width="2" height="1" fill="#fde047" />
+    </svg>
+);
+
+const ResearchGptPixelStory = () => (
+    <section
+        aria-label="How Smart RAG v2.0 works story"
+        className="relative flex flex-col gap-3 pt-4 pb-2"
+    >
+        {/* Opening doodle note + arrow down into the story */}
+        <div className="flex flex-col items-center text-center mb-2">
+            <div className="inline-flex items-center gap-2 text-lg md:text-2xl text-purple-200 tracking-wide">
+                <span className="text-yellow-300 text-base">✦</span>
+                <span>how smart rag digs up answers</span>
+                <span className="text-sky-300 text-base">✦</span>
+            </div>
+            <svg width="20" height="24" viewBox="0 0 5 6" shapeRendering="crispEdges" aria-hidden="true" className="mt-1" style={{ imageRendering: 'pixelated' }}>
+                <rect x="2" y="0" width="1" height="1" fill="#c084fc" opacity="0.6" />
+                <rect x="2" y="2" width="1" height="1" fill="#c084fc" opacity="0.85" />
+                <rect x="0" y="3" width="1" height="1" fill="#f5d0fe" />
+                <rect x="1" y="4" width="1" height="1" fill="#f5d0fe" />
+                <rect x="2" y="5" width="1" height="1" fill="#f5d0fe" />
+                <rect x="3" y="4" width="1" height="1" fill="#f5d0fe" />
+                <rect x="4" y="3" width="1" height="1" fill="#f5d0fe" />
+            </svg>
+        </div>
+
+        {/* Beat 01 — Left */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-purple-300/40" style={{ boxShadow: '4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelBookshelfSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-purple-300">01 / INGEST</span>
+                <h4 className="text-2xl text-slate-100 leading-none">drop a whole stack of docs</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    pdfs with tables, docx, markdown or scanned images — parsed cleanly with sha-256 dedup into parent-child contextual chunks inside a persistent store.
+                </p>
+            </div>
+        </div>
+
+        <PixelCurvedArrow />
+
+        {/* Beat 02 — Right */}
+        <div className="self-end flex flex-col sm:flex-row-reverse items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-sky-300/40 sm:text-right" style={{ boxShadow: '-4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelHybridRadarSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-sky-300">02 / RETRIEVE</span>
+                <h4 className="text-2xl text-slate-100 leading-none">search dense + keyword together</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    follow-ups get rewritten &amp; fanned out (multi-query + HyDE), then fused with{' '}
+                    <kbd className="px-1.5 py-0.5 text-sm text-purple-200 bg-purple-950/90 border border-purple-400/70">FAISS</kbd>{' '}
+                    +{' '}
+                    <kbd className="px-1.5 py-0.5 text-sm text-sky-200 bg-indigo-950/90 border border-sky-400/70">BM25</kbd>{' '}
+                    via RRF &amp; MMR so themes span every doc.
+                </p>
+            </div>
+        </div>
+
+        <PixelCurvedArrow flip color="#38bdf8" tipColor="#bae6fd" />
+
+        {/* Beat 03 — Left */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-amber-300/40" style={{ boxShadow: '4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelScaleCheckSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-amber-300">03 / SELF-CHECK</span>
+                <h4 className="text-2xl text-slate-100 leading-none">it grades its own recall</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    a reranker sorts hits while <kbd className="px-1.5 py-0.5 text-sm text-amber-200 bg-amber-950/80 border border-amber-400/70">CRAG</kbd> checks quality — auto-retrying broader queries if evidence looks weak, and reordering chunks to dodge lost-in-the-middle.
+                </p>
+            </div>
+        </div>
+
+        <PixelCurvedArrow color="#fbbf24" tipColor="#fef08a" />
+
+        {/* Beat 04 — Right */}
+        <div className="self-end flex flex-col sm:flex-row-reverse items-start sm:items-center gap-4 max-w-2xl p-4 bg-slate-950/65 border-2 border-emerald-300/40 sm:text-right" style={{ boxShadow: '-4px 4px 0 rgba(2, 6, 23, 0.75)' }}>
+            <PixelQuillTraceSprite />
+            <div className="flex flex-col gap-1">
+                <span className="text-xs tracking-widest text-emerald-300">04 / SYNTHESIZE</span>
+                <h4 className="text-2xl text-slate-100 leading-none">answers backed by real quotes</h4>
+                <p className="text-base md:text-lg text-slate-300 leading-snug">
+                    one structured pass outputs the answer, verbatim quotes &amp; cross-doc themes — then <kbd className="px-1.5 py-0.5 text-sm text-emerald-200 bg-emerald-950/80 border border-emerald-400/70">Self-RAG</kbd> audits grounding &amp; abstains honestly if nothing backs it.
+                </p>
+            </div>
+        </div>
+
+        {/* Pixel sign-off doodle */}
+        <div className="mt-4 pt-4 flex flex-wrap items-center justify-between gap-4 border-t-2 border-dashed border-white/15">
+            <div className="inline-flex items-center gap-2.5 text-base md:text-lg text-slate-300">
+                <PixelBookMark />
+                <span>smart rag v2.0 · fastapi + streamlit · gemini + full trace ui</span>
+            </div>
+            <a
+                href="https://github.com/ssshaise/Doc-Analysis-and-Theme-Synthesis-CB#readme"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-base text-slate-200 bg-black/60 border-2 border-slate-500/70 hover:border-purple-300/70 hover:text-purple-200 transition-colors"
+            >
+                <span>full readme</span>
+                <ExternalLink size={14} />
+            </a>
+        </div>
+    </section>
+);
+
 const ProjectsStoryPage = ({ activeIndex, onSelectIndex, onBack }) => {
     const theme = useContext(ThemeContext);
     const project = projects[activeIndex] ?? projects[0];
@@ -1992,6 +2662,10 @@ const ProjectsStoryPage = ({ activeIndex, onSelectIndex, onBack }) => {
                                     </p>
                                 )}
                             </div>
+
+                            {project.slug === 'glance' && <GlanceFieldManual />}
+                            {project.slug === 'rcie' && <RciePixelStory />}
+                            {project.slug === 'researchgpt' && <ResearchGptPixelStory />}
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                                 <div className="bg-slate-900/40 rounded-xl p-4 border border-white/5">
@@ -2475,7 +3149,7 @@ export default function App() {
                         100% { transform: translate3d(var(--dx), var(--dy), 0) scale(0.5); opacity: 0; }
                     }
 
-                    /* Flicker-free GPU-safe 3D Tilt Card Hover & Glare */
+                    /* Flicker-free GPU-safe 3D Tilt Card Hover & Glare (hover driven by static outer shell) */
                     .portfolio-card {
                         --rx: 0deg;
                         --ry: 0deg;
@@ -2484,9 +3158,9 @@ export default function App() {
                         transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
                     }
 
-                    .portfolio-card:hover {
+                    .portfolio-card-shell:hover .portfolio-card {
                         transform: translate3d(0, -4px, 0) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.01);
-                        transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+                        transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
                     }
 
                     .portfolio-card-glare {
@@ -2496,7 +3170,7 @@ export default function App() {
                         transition: opacity 0.2s ease;
                     }
 
-                    .portfolio-card:hover .portfolio-card-glare {
+                    .portfolio-card-shell:hover .portfolio-card-glare {
                         opacity: 1;
                     }
 
@@ -2558,7 +3232,7 @@ export default function App() {
                     }
 
                     /* Section icon micro-hop on card hover */
-                    .portfolio-card:hover .section-icon {
+                    .portfolio-card-shell:hover .section-icon {
                         animation: pixelCatHop 0.36s steps(2, end) 1;
                     }
 
@@ -2673,11 +3347,15 @@ export default function App() {
                         color: #f1f5f9;
                     }
 
-                    .portfolio-card-light:hover {
+                    .portfolio-card-shell:hover .portfolio-card-light {
+                        border-color: rgba(192, 132, 252, 0.6);
+                        background-color: rgba(0, 0, 0, 0.6);
                         box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.5), 0 0 20px -4px rgba(168, 85, 247, 0.28);
                     }
 
-                    .portfolio-card-dark:hover {
+                    .portfolio-card-shell:hover .portfolio-card-dark {
+                        border-color: rgba(51, 65, 85, 0.9);
+                        background-color: rgba(0, 0, 0, 0.65);
                         box-shadow: 0 14px 36px -8px rgba(2, 6, 23, 0.85), 0 0 18px -4px rgba(15, 23, 42, 0.7);
                     }
 
@@ -2697,7 +3375,7 @@ export default function App() {
                         .pixel-steam-b,
                         .pixel-online-dot,
                         .pixel-heart,
-                        .portfolio-card:hover .section-icon,
+                        .portfolio-card-shell:hover .section-icon,
                         .pixel-toggle:hover,
                         .eq-playing .pixel-eq-bar {
                             animation: none !important;
